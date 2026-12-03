@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PASSFORGE // Password Strength Checker &amp; Forger</title>
+<meta name="description" content="Client-side password strength checker. Entropy, patterns, leetspeak, crack time, and a forge that rebuilds weak passwords from your own words. Nothing leaves your browser.">
+<meta name="theme-color" content="#050a08">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23050a08'/%3E%3Cpath d='M16 4l10 4v8c0 6-4 10-10 12C10 26 6 22 6 16V8z' fill='none' stroke='%2300ff9c' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#050a08;--panel:#0a1411;--line:#12372b;--g:#00ff9c;--c:#27e1ff;--r:#ff3b5c;--o:#ffb020;--y:#e8ff3a;--t:#c8f5e3;--m:#6b9a88}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--t);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:100vh;line-height:1.5;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:repeating-linear-gradient(0deg,rgba(0,255,156,.035) 0 1px,transparent 1px 3px);pointer-events:none;z-index:5}
+#rain{position:fixed;inset:0;z-index:0;opacity:.22}
+.wrap{position:relative;z-index:2;max-width:880px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.logo{font-weight:800;letter-spacing:.18em;font-size:20px;color:var(--g);text-shadow:0 0 12px rgba(0,255,156,.6)}
+.logo i{color:var(--c);font-style:normal}
+.tag{font-size:11px;color:var(--m);letter-spacing:.12em}
+.badge{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:rgba(10,20,17,.8);padding:6px 10px;border-radius:999px;font-size:11px;color:var(--g)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--g);box-shadow:0 0 8px var(--g);animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.3}}
+h1{font-size:clamp(24px,5vw,38px);margin:8px 0 6px;line-height:1.15}
+h1 span{color:var(--g);text-shadow:0 0 18px rgba(0,255,156,.5)}
+.sub{color:var(--m);margin:0 0 20px;font-size:14px}
+.card{background:linear-gradient(180deg,rgba(10,20,17,.92),rgba(7,14,12,.92));border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 0 30px rgba(0,255,156,.05)}
+.lbl{font-size:11px;letter-spacing:.2em;color:var(--m);margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.inrow{display:flex;gap:8px}
+.inwrap{position:relative;flex:1;min-width:0}
+.inwrap:before{content:">_";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--g);font-size:14px}
+input#pw{width:100%;background:#030705;border:1px solid var(--line);border-radius:8px;color:var(--g);font:inherit;font-size:18px;padding:14px 12px 14px 42px;outline:none;letter-spacing:.04em}
+input#pw:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(0,255,156,.12)}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#07110e;color:var(--t);padding:10px 14px;transition:.15s}
+button:hover{border-color:var(--g);color:var(--g)}
+button.pri{background:var(--g);color:#012;border-color:var(--g);font-weight:700}
+button.pri:hover{box-shadow:0 0 18px rgba(0,255,156,.5);color:#012}
+.priv{margin-top:10px;font-size:12px;color:var(--c);display:flex;gap:8px;align-items:flex-start}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 10px}
+.meter div{height:10px;border-radius:3px;background:#0c1d17;transition:.3s}
+.verdict{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.vtxt{font-size:26px;font-weight:800;letter-spacing:.08em}
+.score{color:var(--m);font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:10px;background:#050d0a}
+.stat b{display:block;font-size:18px;color:var(--g);word-break:break-word}
+.stat span{font-size:10px;letter-spacing:.16em;color:var(--m)}
+.crack{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:10px}
+.crack div{font-size:12px;border-left:2px solid var(--line);padding:2px 10px;color:var(--m)}
+.crack b{display:block;color:var(--t);font-size:14px}
+ul.f{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.f li{font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#050d0a;display:flex;gap:10px}
+ul.f li.bad{border-color:rgba(255,59,92,.45)} ul.f li.bad i{color:var(--r)}
+ul.f li.ok i{color:var(--g)} ul.f li.warn i{color:var(--o)}
+ul.f i{font-style:normal;font-weight:800;flex:none}
+.forge h2,.card h2{margin:0 0 4px;font-size:16px;letter-spacing:.14em;color:var(--c)}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:13px;color:var(--m);align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.opts select,.opts input[type=number]{background:#030705;color:var(--t);border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit}
+.opts input[type=checkbox]{accent-color:#00ff9c}
+.res{display:grid;gap:10px;margin-top:12px}
+.pwc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:#030705}
+.pwc .top{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--m);letter-spacing:.12em;flex-wrap:wrap}
+.pwc .v{font-size:19px;color:var(--g);word-break:break-all;margin:6px 0;user-select:all}
+.pwc .bot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--m)}
+.pwc button{padding:6px 12px;font-size:12px}
+.copied{border-color:var(--g)!important;color:var(--g)!important}
+.hint{font-size:12px;color:var(--m)}
+.empty{color:var(--m);font-size:13px;text-align:center;padding:18px}
+footer{color:var(--m);font-size:11px;text-align:center;margin-top:24px}
+.hidden{display:none}
+@media(max-width:520px){.inrow{flex-direction:column}.vtxt{font-size:22px}input#pw{font-size:16px}}
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="wrap">
+<header>
+  <div><div class="logo">PASS<i>FORGE</i></div><div class="tag">STRENGTH ANALYZER // PASSWORD FORGE</div></div>
+  <div class="badge"><span class="dot"></span>100% CLIENT-SIDE // ZERO NETWORK</div>
+</header>
+<h1>Is your password <span>actually</span> strong?</h1>
+<p class="sub">Type a password. PASSFORGE scores it, shows how fast it would fall, and if it is weak, forges a stronger one from your own words.</p>
+
+<section class="card">
+  <div class="lbl"><span>TARGET PASSWORD</span><span id="len">0 chars</span></div>
+  <div class="inrow">
+    <div class="inwrap"><input id="pw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="enter password to analyze" aria-label="Password to analyze"></div>
+    <button id="tog" type="button">SHOW</button>
+  </div>
+  <div class="priv"><span>🔒</span><span>Analysis runs only in your browser. Your password is never sent anywhere, never stored, never logged. No cookies, no storage, no trackers. Still, do not test a password you use today on a site you do not trust: test a similar one.</span></div>
+</section>
+
+<section class="card" id="report">
+  <div class="verdict"><div class="vtxt" id="vtxt" style="color:var(--m)">AWAITING INPUT</div><div class="score" id="score">score 0/4</div></div>
+  <div class="meter" id="meter"><div></div><div></div><div></div><div></div><div></div></div>
+  <div class="stats">
+    <div class="stat"><span>ENTROPY</span><b id="ent">0 bits</b></div>
+    <div class="stat"><span>LENGTH</span><b id="slen">0</b></div>
+    <div class="stat"><span>CHARSET</span><b id="cs">0</b></div>
+    <div class="stat"><span>GUESSES (est.)</span><b id="gs">0</b></div>
+  </div>
+  <div class="crack">
+    <div>Online, throttled (100/hour)<b id="c1">-</b></div>
+    <div>Online, no throttle (10k/s)<b id="c2">-</b></div>
+    <div>Offline, fast hash (10B/s)<b id="c3">-</b></div>
+    <div>Offline, GPU farm (1T/s)<b id="c4">-</b></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>FINDINGS</h2>
+  <ul class="f" id="finds"><li class="warn"><i>~</i><span>Waiting for a password.</span></li></ul>
+</section>
+
+<section class="card forge" id="forge">
+  <h2>THE FORGE</h2>
+  <div class="hint" id="forgehint">Weak passwords get rebuilt here from your own words. You can also forge on demand.</div>
+  <div class="opts">
+    <label><input type="checkbox" id="o-leet" checked> leetspeak</label>
+    <label><input type="checkbox" id="o-sym" checked> symbols</label>
+    <label><input type="checkbox" id="o-num" checked> numbers</label>
+    <label>min length <input type="number" id="o-len" min="12" max="40" value="16" style="width:64px"></label>
+    <button id="regen" class="pri" type="button">FORGE</button>
+  </div>
+  <div class="res" id="res"><div class="empty">Type a password above, then press FORGE.</div></div>
+</section>
+
+<footer>PASSFORGE // runs offline in your browser // randomness from crypto.getRandomValues // estimates are approximations, not guarantees</footer>
+</div>
+
+<script>
+"use strict";
+// ---------- data ----------
+const COMMON = "password 123456 123456789 12345678 12345 1234567 qwerty abc123 password1 111111 iloveyou 1234567890 123123 000000 admin letmein welcome monkey dragon sunshine master login princess football baseball shadow superman michael trustno1 passw0rd starwars hello freedom whatever qazwsx hottie ninja azerty solo lovely loveme flower access batman cheese secret computer internet cookie summer pokemon charlie jordan harley ranger buster thomas tigger robert soccer killer hockey george andrew hunter matrix mustang liverpool qwertyuiop zaq12wsx asdfgh asdfghjkl zxcvbnm 1q2w3e4r 1qaz2wsx welcome1 admin123 root toor test guest changeme default google facebook india india123 krishna mumbai cricket bangalore mangalore iloveu 654321 666666 121212 112233 987654321 qwerty123 abcd1234 pass1234 p@ssw0rd p@ssword".split(" ");
+const WORDS = "the be to of and in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us love life man world home night dark light fire water earth wind storm star moon sun sky sea river mountain forest tiger lion correct battery staple wolf eagle shark snake dragon phoenix ghost shadow knight king queen prince warrior hunter ranger wizard magic dream hero legend black white red blue green gold silver iron steel stone rock ice snow rain thunder lightning rocket space planet galaxy cosmos ninja samurai pirate robot cyber hacker coder code data byte bit pixel net web cloud server admin root shell kernel packet firewall crypto cipher key lock secret vault matrix neon virus trojan worm exploit payload proxy tunnel token hash salt cookie coffee pizza burger cricket football soccer tennis hockey music guitar piano drum song dance party summer winter spring autumn monday friday sunday school college friend family mother father brother sister baby sweet honey sugar candy cake apple banana orange mango lemon cherry berry happy lucky crazy super mega ultra power speed turbo fast strong brave smart cool awesome killer master boss chief captain doctor pilot driver student teacher engineer cat dog bird fish horse bear panda monkey rabbit fox kitten puppy bike car train plane ship bridge tower castle city town village road street garden flower rose tree leaf river lake ocean island beach desert jungle india delhi mumbai goa kerala tamil karnataka bangalore mangalore chennai hyderabad kolkata pune krishna rama shiva ganesh arjun vinith prabhu rahul rohan amit sneha priya anjali kiran manu sachin virat dhoni kohli".split(" ");
+const KEYROWS = ["1234567890","qwertyuiop","asdfghjkl","zxcvbnm","azertyuiop","qsdfghjklm"];
+const LEET = {"@":"a","4":"a","8":"b","(":"c","3":"e","6":"g","9":"g","#":"h","1":"i","!":"i","|":"l","0":"o","$":"s","5":"s","7":"t","+":"t","2":"z","%":"x"};
+const LEET_OUT = {a:["@","4"],e:["3"],i:["1","!"],o:["0"],s:["$","5"],t:["7","+"],b:["8"],g:["6"],l:["1"],z:["2"],h:["#"]};
+const CYBER = "cipher shadow kernel packet exploit payload ghost proxy matrix vector phantom daemon binary rootkit sandbox falcon tunnel beacon cobalt onyx zero quantum nebula vortex sentinel hydra spectre cyber bytes forge ninja viper raven orbit glitch pixel neon".split(" ");
+const WSET = new Set(WORDS.filter(w=>w.length>=3)), CMAP = new Map(COMMON.map((w,i)=>[w,i+1]));
+const WRANK = new Map(WORDS.map((w,i)=>[w,i+1]));
+
+// ---------- helpers ----------
+const fmt = n => n>=1e15 ? n.toExponential(1).replace("e+","e") : Math.round(n).toLocaleString("en-US");
+function human(sec){
+  if(sec<1) return "instantly";
+  const u=[["second",60],["minute",60],["hour",24],["day",30.44],["month",12],["year",100],["century",1e99]];
+  let v=sec;
+  for(let i=0;i<u.length;i++){
+    if(v<u[i][1]||i===u.length-1){
+      if(u[i][0]==="century" && v>=1e6) return v.toExponential(1).replace("e+","e")+" centuries";
+      const r=Math.floor(v); return r.toLocaleString("en-US")+" "+u[i][0]+(r===1?"":"s");
+    } v/=u[i][1];
+  }
+}
+function charset(p){
+  let n=0; if(/[a-z]/.test(p))n+=26; if(/[A-Z]/.test(p))n+=26; if(/[0-9]/.test(p))n+=10; if(/[^a-zA-Z0-9]/.test(p))n+=33;
+  return n;
+}
+function unleet(s){return s.split("").map(c=>LEET[c]||c).join("");}
+
+// ---------- analyzer: min-cost cover over patterns ----------
+function analyze(p){
+  const n=p.length, cs=Math.max(charset(p),1), base=Math.log2(cs), lower=p.toLowerCase();
+  const findings=[];
+  const best=new Array(n+1).fill(Infinity), via=new Array(n+1).fill(null); best[0]=0;
+  const edges=[]; // {i,j,bits,kind,text}
+  // whole-password common
+  const ul=unleet(lower);
+  for(const cand of [lower,ul]){ if(CMAP.has(cand)) edges.push({i:0,j:n,bits:Math.log2(CMAP.get(cand))+1,kind:"common",text:cand}); }
+  for(let i=0;i<n;i++){
+    for(let j=i+3;j<=n;j++){
+      const seg=lower.slice(i,j), segU=unleet(seg), L=j-i;
+      // dictionary (plain / leet / reversed)
+      for(const [form,kind] of [[seg,"word"],[segU,"leet"],[[...seg].reverse().join(""),"rev"]]){
+        const r=WRANK.get(form)||0, cr=CMAP.get(form)||0;
+        if(r||cr){
+          let bits=Math.log2(r?r+30:cr)+1;
+          const orig=p.slice(i,j);
+          if(/[A-Z]/.test(orig)&&orig!==orig.toUpperCase()&&!/^[A-Z][a-z]+$/.test(orig)) bits+=2;
+          else if(/^[A-Z][a-z]+$/.test(orig)) bits+=1;
+          const k=(form===seg&&kind==="word")?kind:(form===segU&&seg!==segU?"leet":kind);
+          if(k==="leet") bits+=Math.min(3,[...seg].filter(c=>LEET[c]).length)+1;
+          if(k==="rev") bits+=1;
+          edges.push({i,j,bits,kind:cr&&!r?"common":k,text:seg});
+        }
+      }
+      // repeat of a block
+      for(let b=1;b<=L/2;b++){ if(L%b===0){const blk=seg.slice(0,b); if(blk.repeat(L/b)===seg) {edges.push({i,j,bits:Math.log2(charset(blk)||10)*b+Math.log2(L/b)+1,kind:"repeat",text:seg});break;}}}
+      // sequence (ascending/descending chars)
+      if(L>=3){
+        const d=seg.charCodeAt(1)-seg.charCodeAt(0);
+        if(Math.abs(d)===1||d===0&&false){let ok=true;for(let k=1;k<L;k++) if(seg.charCodeAt(k)-seg.charCodeAt(k-1)!==d){ok=false;break;} if(ok) edges.push({i,j,bits:Math.log2(26)+Math.log2(L)+1,kind:"seq",text:seg});}
+      }
+      // keyboard walk
+      for(const row of KEYROWS){const f=row.indexOf(seg), rv=[...row].reverse().join("").indexOf(seg); if(f>=0||rv>=0){edges.push({i,j,bits:Math.log2(KEYROWS.length*10)+Math.log2(L)+1,kind:"walk",text:seg});break;}}
+      // year
+      if(L===4&&/^(19|20)\d\d$/.test(seg)) edges.push({i,j,bits:6.5,kind:"year",text:seg});
+      if((L===6||L===8)&&/^\d+$/.test(seg)&&/^(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])(\d\d|(19|20)\d\d)$/.test(seg)) edges.push({i,j,bits:13,kind:"date",text:seg});
+    }
+  }
+  // all-digit runs are cheap
+  for(let i=0;i<n;i++)for(let j=i+4;j<=n;j++){const seg=p.slice(i,j); if(/^\d+$/.test(seg)) edges.push({i,j,bits:Math.log2(10)*(j-i),kind:"digits",text:seg});}
+  edges.sort((a,b)=>a.i-b.i);
+  for(let i=0;i<n;i++){
+    if(best[i]===Infinity) continue;
+    if(best[i]+base<best[i+1]){best[i+1]=best[i]+base;via[i+1]={from:i,kind:"char"};}
+    for(const e of edges){ if(e.i!==i) continue; if(best[i]+e.bits<best[e.j]){best[e.j]=best[i]+e.bits;via[e.j]={from:i,kind:e.kind,text:e.text};} }
+  }
+  // collect patterns used
+  const used=[]; let k=n; while(k>0&&via[k]){const v=via[k]; if(v.kind!=="char") used.push(v); k=v.from;}
+  let bits=n?best[n]:0; if(n&&!isFinite(bits)) bits=base*n;
+  // small bonus-free adjustments
+  return {bits, used:used.reverse(), cs, n};
+}
+
+function rate(p){
+  if(!p) return null;
+  const a=analyze(p), bits=a.bits, guesses=Math.pow(2,Math.max(bits-1,0));
+  let score = bits<28?0 : bits<40?1 : bits<60?2 : bits<80?3 : 4;
+  if(p.length<8&&score>1) score=1;
+  const kinds=a.used.map(u=>u.kind);
+  if(kinds.includes("common")&&a.used.some(u=>u.kind==="common"&&u.text.length>=p.length-1)) score=0;
+  const f=[];
+  const add=(c,t)=>f.push({c,t});
+  p.length>=16?add("ok",`Length ${p.length}: long enough. Length is the single biggest factor.`):p.length>=12?add("warn",`Length ${p.length}: acceptable. 16 or more is better.`):add("bad",`Length ${p.length}: too short. Aim for 14+ characters.`);
+  const cls=[/[a-z]/,/[A-Z]/,/\d/,/[^a-zA-Z0-9]/].filter(r=>r.test(p)).length;
+  cls>=3?add("ok",`${cls} character types mixed.`):add("warn",`Only ${cls} character type${cls===1?"":"s"}. Mix lowercase, uppercase, numbers and symbols.`);
+  const seen=new Set();
+  for(const u of a.used){
+    const key=u.kind+u.text; if(seen.has(key)) continue; seen.add(key);
+    const t=u.text;
+    if(u.kind==="common") add("bad",`"${t}" is a known common password. Attackers try these first.`);
+    else if(u.kind==="word") add("bad",`Contains the dictionary word "${t}".`);
+    else if(u.kind==="leet") add("bad",`Leetspeak does not hide "${t}". Cracking tools already try 4=a, 3=e, 0=o, $=s and friends.`);
+    else if(u.kind==="rev") add("warn",`"${t}" reversed is a dictionary word. Reversal is a known trick.`);
+    else if(u.kind==="repeat") add("bad",`Repeated pattern "${t}".`);
+    else if(u.kind==="seq") add("bad",`Sequence "${t}" is trivially guessable.`);
+    else if(u.kind==="walk") add("bad",`Keyboard walk "${t}" (keys next to each other).`);
+    else if(u.kind==="year") add("warn",`Year "${t}" is a very common add-on.`);
+    else if(u.kind==="date") add("warn",`"${t}" looks like a date.`);
+    else if(u.kind==="digits") add("warn",`Digit run "${t}" has little entropy.`);
+  }
+  if(/^[A-Za-z]+[\d!@#$%^&*?]{1,3}$/.test(p)) add("warn","Pattern 'word + a few digits/symbol at the end' is the most predictable password shape.");
+  if(/^[A-Z][a-z]+/.test(p)&&!/[A-Z]/.test(p.slice(1))) add("warn","Only the first letter is capitalized: the standard guess.");
+  if(f.every(x=>x.c==="ok")||score>=3&&!f.some(x=>x.c==="bad")) add("ok","No common words, sequences or keyboard walks detected.");
+  return {score,bits,guesses,cs:a.cs,findings:f,used:a.used};
+}
+
+// ---------- extract words for forge ----------
+function extractWords(p){
+  const out=[]; 
+  // split camelCase and non-alnum
+  const parts=p.replace(/([a-z])([A-Z])/g,"$1 $2").split(/[^A-Za-z0-9@$!|+#%()]+/).filter(Boolean);
+  for(const part of parts){
+    // split letter groups from pure digit runs
+    const toks=part.split(/(\d{3,})/).filter(Boolean);
+    for(const t of toks){
+      if(/^\d+$/.test(t)) continue;
+      const core=t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g,"");
+      let w=unleet(core.toLowerCase()).replace(/[^a-z]/g,"");
+      if(w.length<3) { const raw=core.toLowerCase().replace(/[^a-z]/g,""); if(raw.length>=3) w=raw; else continue; }
+      out.push(w);
+    }
+  }
+  // dedupe, cap
+  const uniq=[...new Set(out)].slice(0,5);
+  return uniq;
+}
+const digitsIn=p=>(p.match(/\d+/g)||[]).join("").slice(0,4);
+
+// ---------- crypto random ----------
+function rnd(n){const a=new Uint32Array(1),lim=Math.floor(4294967296/n)*n;let x;do{crypto.getRandomValues(a);x=a[0];}while(x>=lim);return x%n;}
+const pick=a=>a[rnd(a.length)];
+const SYMS="!@#$%^&*?-_=+";
+const SEPS="-_.:+=~";
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function caseify(w,mode){
+  if(mode==="title") return w[0].toUpperCase()+w.slice(1);
+  if(mode==="upper") return w.toUpperCase();
+  if(mode==="alt") return [...w].map((c,i)=>i%2?c:c.toUpperCase()).join("");
+  if(mode==="rand") return [...w].map(c=>rnd(2)?c.toUpperCase():c).join("");
+  if(mode==="inner"){const k=1+rnd(Math.max(w.length-1,1));return w.slice(0,k)+w[k].toUpperCase()+w.slice(k+1);}
+  return w;
+}
+function leetify(w,strength){
+  let did=0;
+  const r=[...w].map(c=>{const o=LEET_OUT[c.toLowerCase()]; if(o&&rnd(100)<strength){did++;return pick(o);} return c;}).join("");
+  return did? r : w;
+}
+function nums(k){let s="";for(let i=0;i<k;i++)s+=rnd(10);return s;}
+function padTo(s,min,o){
+  // add random non-dictionary material until min length
+  while(s.length<min){ const bag=(o.num?"0123456789":"")+(o.sym?SYMS:"")+"abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ"; s+=bag[rnd(bag.length)]; }
+  return s;
+}
+function forge(p,o){
+  let words=extractWords(p);
+  const fromUser=words.length>0;
+  if(!fromUser) words=[pick(CYBER),pick(CYBER),pick(CYBER)];
+  // ensure at least 3 words by topping up with cyber words (tagged)
+  const pool=words.slice(); let topped=false;
+  while(pool.length<3){ pool.push(pick(CYBER)); topped=true; }
+  const yr=digitsIn(p);
+  const results=[];
+  const L=o.len;
+  const sym=()=>o.sym?pick([...SYMS]):"", sep=()=>o.sym?pick([...SEPS]):"-";
+  const lt=s=>o.leet?leetify(s,60):s;
+  const num=k=>o.num?nums(k):"";
+  const mk=(name,fn,desc)=>{ let s=fn(); let tries=0; while(s.length<L&&tries++<30) s=fn(); s=padTo(s,L,o); results.push({name,pw:s,desc,}); };
+  // 1 Leet fusion
+  mk("LEET FUSION",()=>{const w=shuffle(pool.slice()).slice(0,3).map((x,i)=>lt(caseify(x,i===0?"title":pick(["inner","title","rand"]))));return w.join(sym()||"")+num(3)+sym();},"Your words, case-mixed with smart leetspeak, random number and symbol");
+  // 2 Separator chain
+  mk("SEPARATOR CHAIN",()=>{const w=shuffle(pool.slice()).slice(0,4).map(x=>caseify(lt(x),pick(["title","inner","upper"])));const s=sep();return w.join(s)+s+num(4);},"Four words chained with a random separator");
+  // 3 Glyph storm
+  mk("GLYPH STORM",()=>{const w=shuffle(pool.slice()).slice(0,3).map(x=>caseify(lt(x),"alt"));const parts=[];for(let i=0;i<w.length;i++){parts.push(w[i]);parts.push(num(1+rnd(2))+sym());}return parts.join("");},"Alternating case with symbols and digits woven between words");
+  // 4 Max entropy
+  mk("MAX ENTROPY HYBRID",()=>{const w=shuffle(pool.slice()).slice(0,2).map(x=>caseify(lt(x),"rand"));const rb=()=>{const bag="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ"+(o.num?"23456789":"")+(o.sym?SYMS:"");let s="";for(let i=0;i<5;i++)s+=bag[rnd(bag.length)];return s;};return rb()+w[0]+sym()+w[1]+rb();},"Two of your words wrapped in random noise. Hardest to crack");
+  return {results,fromUser,topped,words};
+}
+
+// ---------- UI ----------
+const $=id=>document.getElementById(id);
+const COLORS=["#ff3b5c","#ff7a3b","#ffb020","#a6f23a","#00ff9c"];
+const NAMES=["CRITICAL","WEAK","FAIR","STRONG","FORTRESS"];
+let current="";
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(p){
+  current=p; $("len").textContent=p.length+" chars";
+  const segs=$("meter").children;
+  if(!p){
+    for(const s of segs)s.style.background="";
+    $("vtxt").textContent="AWAITING INPUT";$("vtxt").style.color="var(--m)";$("score").textContent="score 0/4";
+    ["ent","slen","cs","gs"].forEach(i=>$(i).textContent="0");$("ent").textContent="0 bits";
+    ["c1","c2","c3","c4"].forEach(i=>$(i).textContent="-");
+    $("finds").innerHTML='<li class="warn"><i>~</i><span>Waiting for a password.</span></li>';
+    $("res").innerHTML='<div class="empty">Type a password above, then press FORGE.</div>';
+    $("forgehint").textContent="Weak passwords get rebuilt here from your own words. You can also forge on demand.";
+    return;
+  }
+  const r=rate(p), col=COLORS[r.score];
+  [...segs].forEach((s,i)=>{s.style.background=i<=r.score?col:"";s.style.boxShadow=i<=r.score?`0 0 10px ${col}`:"none";});
+  $("vtxt").textContent=NAMES[r.score];$("vtxt").style.color=col;$("score").textContent=`score ${r.score}/4`;
+  $("ent").textContent=Math.round(r.bits)+" bits";$("slen").textContent=p.length;$("cs").textContent=r.cs;$("gs").textContent=fmt(Math.pow(2,r.bits));
+  $("c1").textContent=human(r.guesses/(100/3600));$("c2").textContent=human(r.guesses/1e4);$("c3").textContent=human(r.guesses/1e10);$("c4").textContent=human(r.guesses/1e12);
+  $("finds").innerHTML=r.findings.map(f=>`<li class="${f.c}"><i>${f.c==="ok"?"✓":f.c==="bad"?"✕":"!"}</i><span>${esc(f.t)}</span></li>`).join("");
+  if(r.score<3){ $("forgehint").textContent="Your password is weak. Forged replacements below reuse your own words, hardened."; doForge(); }
+  else { $("forgehint").textContent="Your password is already strong. You can still forge variants if you like."; $("res").innerHTML='<div class="empty">Strong already. Press FORGE for alternatives.</div>'; }
+}
+function doForge(){
+  if(!current) return;
+  const o={leet:$("o-leet").checked,sym:$("o-sym").checked,num:$("o-num").checked,len:Math.min(40,Math.max(12,+$("o-len").value||16))};
+  const f=forge(current,o);
+  let note=f.fromUser?`Built from your words: <b>${esc(f.words.join(", "))}</b>${f.topped?" (plus a few cyber words to reach enough material)":""}.`:"No usable words found in your input, so the forge used random cyber words.";
+  $("res").innerHTML=`<div class="hint">${note}</div>`+f.results.map((x,i)=>{const r=rate(x.pw);return `<div class="pwc"><div class="top"><span>${x.name}</span><span style="color:${COLORS[r.score]}">${NAMES[r.score]} // ${Math.round(r.bits)} bits</span></div><div class="v" id="pv${i}">${esc(x.pw)}</div><div class="bot"><span>${x.desc}. Offline GPU: ${human(r.guesses/1e12)}</span><button type="button" data-i="${i}">COPY</button></div></div>`;}).join("");
+  $("res").querySelectorAll("button").forEach(b=>b.onclick=()=>copy(b,f.results[+b.dataset.i].pw));
+}
+async function copy(btn,t){
+  try{await navigator.clipboard.writeText(t);}catch(e){const r=document.createRange();r.selectNodeContents(btn.parentNode.previousSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand("copy");}catch(_){}}
+  btn.textContent="COPIED";btn.classList.add("copied");setTimeout(()=>{btn.textContent="COPY";btn.classList.remove("copied");},1400);
+}
+$("pw").addEventListener("input",e=>render(e.target.value));
+$("tog").onclick=()=>{const i=$("pw");const s=i.type==="password";i.type=s?"text":"password";$("tog").textContent=s?"HIDE":"SHOW";};
+$("regen").onclick=()=>{ if(!current){$("pw").focus();return;} doForge(); };
+["o-leet","o-sym","o-num","o-len"].forEach(id=>$(id).addEventListener("change",()=>{if(current&&rate(current).score<3||$("res").querySelector(".pwc"))doForge();}));
+
+// matrix rain
+(function(){const c=$("rain"),x=c.getContext("2d");let w,h,cols,drops;const ch="01アイウエオカキクケコサシスセソ#$%&@<>/\\";
+function init(){w=c.width=innerWidth;h=c.height=innerHeight;cols=Math.floor(w/16);drops=Array(cols).fill(0).map(()=>Math.random()*h/16);}
+init();addEventListener("resize",init);
+if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+setInterval(()=>{x.fillStyle="rgba(5,10,8,.12)";x.fillRect(0,0,w,h);x.fillStyle="#00ff9c";x.font="14px monospace";
+for(let i=0;i<cols;i++){x.fillText(ch[Math.floor(Math.random()*ch.length)],i*16,drops[i]*16);if(drops[i]*16>h&&Math.random()>.975)drops[i]=0;drops[i]++;}},60);})();
+</script>
+</body>
+</html>
